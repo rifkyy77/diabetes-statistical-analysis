@@ -4,6 +4,8 @@ A statistical analysis of diabetes data in R, using descriptive statistics, char
 
 University team project for the Probability and Statistics course at Universitas Multimedia Nusantara (UMN).
 
+**Live report:** https://rifkyy77.github.io/diabetes-statistical-analysis/
+
 ## Data
 
 `diabetes.csv` has 50 records, 25 with diabetes and 25 without. The data comes from the [Diabetes Dataset on Kaggle](https://www.kaggle.com/datasets/mathchi/diabetes-data-set).
@@ -36,8 +38,14 @@ This is a student project and is not medical advice.
 
 Open the folder in RStudio, install the packages, then run `analysis.R` for the tests or `plots.R` for the charts.
 
+To rebuild the web report in `docs/`, knit `report.Rmd` or run:
+
 ```r
-install.packages(c("dplyr", "ggplot2", "moments"))
+rmarkdown::render("report.Rmd", output_file = "index.html", output_dir = "docs")
+```
+
+```r
+install.packages(c("dplyr", "ggplot2", "moments", "rmarkdown"))
 ```
 
 The code comments are in Indonesian.

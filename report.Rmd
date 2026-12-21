@@ -1,0 +1,187 @@
+---
+title: "Diabetes Statistical Analysis"
+subtitle: "Descriptive statistics, charts, and hypothesis tests in R"
+author: "Mochamad Rifky Fauzan, Revand Anrian Putra, Vilbert Nusantara · Universitas Multimedia Nusantara"
+output:
+  html_document:
+    theme: flatly
+    toc: true
+    toc_float: true
+    code_folding: hide
+    self_contained: true
+    df_print: kable
+---
+
+```{r setup, include = FALSE}
+knitr::opts_chunk$set(echo = TRUE, message = FALSE, warning = FALSE, fig.width = 7, fig.height = 4.2, dpi = 120)
+library(dplyr)
+library(ggplot2)
+library(moments)
+
+data <- read.csv("diabetes.csv")
+data$Outcome <- factor(data$Outcome, levels = c(0, 1), labels = c("No Diabetes", "Diabetes"))
+
+alpha <- 0.05
+colors <- c("No Diabetes" = "#5B8CFF", "Diabetes" = "#E4572E")
+theme_set(theme_minimal(base_size = 12) + theme(plot.title = element_text(face = "bold")))
+p_fmt <- function(p) if (p < 0.001) "< 0.001" else sprintf("= %.3f", p)
+```
+
+```{css, echo = FALSE}
+body { font-size: 16px; }
+.lead-box { background: #F3F6FD; border-left: 4px solid #5B8CFF; padding: 14px 18px; border-radius: 6px; }
+```
+
+<div class="lead-box">
+University team project for the **Probability and Statistics** course at Universitas Multimedia Nusantara (UMN).
+All numbers on this page are calculated from `diabetes.csv` when the page is built.
+Click **Code** next to any section to see the R code. Source: [GitHub repository](https://github.com/rifkyy77/diabetes-statistical-analysis).
+</div>
+
+## Data
+
+The data has **`r nrow(data)` records**: `r sum(data$Outcome == "Diabetes")` with diabetes and
+`r sum(data$Outcome == "No Diabetes")` without. It comes from the
+[Diabetes Dataset on Kaggle](https://www.kaggle.com/datasets/mathchi/diabetes-data-set).
+The significance level for every test is α = `r alpha`.
+
+```{r}
+head(data, 6)
+```
+
+## 1. Descriptive statistics
+
+```{r}
+desc <- data %>%
+  summarise(
+    Mean = mean(Glucose), Median = median(Glucose), SD = sd(Glucose),
+    Variance = var(Glucose), Range = max(Glucose) - min(Glucose),
+    P25 = quantile(Glucose, 0.25), P75 = quantile(Glucose, 0.75),
+    Skewness = skewness(Glucose), Kurtosis = kurtosis(Glucose)
+  )
+knitr::kable(round(desc, 2), caption = "Glucose")
+```
+
+```{r}
+data %>%
+  group_by(Outcome) %>%
+  summarise(n = n(), Glucose = mean(Glucose), BMI = mean(BMI), BloodPressure = mean(BloodPressure), Age = mean(Age)) %>%
+  mutate(across(where(is.numeric) & !n, ~ round(.x, 1))) %>%
+  knitr::kable(caption = "Average values by group")
+```
+
+## 2. Charts
+
+```{r}
+ggplot(data, aes(Outcome, Glucose, fill = Outcome)) +
+  geom_boxplot(width = 0.55, alpha = 0.85, show.legend = FALSE) +
+  scale_fill_manual(values = colors) +
+  labs(title = "Glucose by diabetes outcome", x = NULL, y = "Glucose")
+```
+
+```{r}
+ggplot(data, aes(Glucose, BMI, color = Outcome)) +
+  geom_point(size = 2.4, alpha = 0.85) +
+  scale_color_manual(values = colors) +
+  labs(title = "Glucose and BMI", color = NULL)
+```
+
+```{r, fig.height = 3.6}
+ggplot(data, aes(BMI)) +
+  geom_histogram(binwidth = 2, fill = "#5B8CFF", color = "white") +
+  labs(title = "Distribution of BMI", y = "Count")
+```
+
+## 3. Is glucose normally distributed?
+
+```{r}
+shapiro <- shapiro.test(data$Glucose)
+shapiro
+```
+
+```{r, fig.height = 3.8}
+ggplot(data, aes(sample = Glucose)) +
+  stat_qq(color = "#5B8CFF", size = 2) + stat_qq_line(color = "#E4572E") +
+  labs(title = "Q-Q plot of glucose", x = "Theoretical quantiles", y = "Sample quantiles")
+```
+
+**Result:** W = `r round(shapiro$statistic, 3)`, p `r p_fmt(shapiro$p.value)`.
+`r if (shapiro$p.value < alpha) "The p-value is below 0.05, so glucose is not normally distributed." else "The p-value is above 0.05, so there is no evidence against normality."`
+
+## 4. Is the average glucose different from 100?
+
+```{r}
+t1 <- t.test(data$Glucose, mu = 100)
+t1
+```
+
+**Result:** the average glucose is `r round(t1$estimate, 2)`
+(95% CI `r round(t1$conf.int[1], 1)` – `r round(t1$conf.int[2], 1)`), p `r p_fmt(t1$p.value)`.
+`r if (t1$p.value < alpha) "It is significantly different from 100." else "It is not significantly different from 100."`
+
+## 5. Is the average BMI different between the two groups?
+
+```{r}
+t2 <- t.test(BMI ~ Outcome, data = data)
+t2
+```
+
+**Result:** Welch two-sample t-test, p `r p_fmt(t2$p.value)`.
+`r if (t2$p.value < alpha) "The average BMI is significantly different between the groups." else "There is no significant difference in average BMI between the groups."`
+
+## 6. Does blood pressure change with age?
+
+```{r}
+model <- lm(BloodPressure ~ Age, data = data)
+fit <- summary(model)
+fit
+```
+
+```{r}
+ggplot(data, aes(Age, BloodPressure)) +
+  geom_point(color = "#5B8CFF", size = 2.2, alpha = 0.8) +
+  geom_smooth(method = "lm", color = "#E4572E", fill = "#E4572E", alpha = 0.15) +
+  labs(title = "Age and blood pressure", y = "Blood pressure")
+```
+
+**Result:** slope = `r round(coef(model)[2], 3)` per year,
+R² = `r round(fit$r.squared, 3)`, p `r p_fmt(fit$coefficients[2, 4])`.
+`r if (fit$coefficients[2, 4] < alpha) paste0("Blood pressure rises with age, but age explains only about ", round(100 * fit$r.squared), "% of the variation.") else "There is no significant linear relationship."`
+
+## 7. Is a BMI above 30 associated with diabetes?
+
+```{r}
+data$BMI_Category <- ifelse(data$BMI > 30, "Obese (BMI > 30)", "Not obese")
+tbl <- table(data$BMI_Category, data$Outcome)
+tbl
+chi <- chisq.test(tbl)
+chi
+```
+
+**Result:** χ² = `r round(chi$statistic, 3)`, p `r p_fmt(chi$p.value)`.
+`r if (chi$p.value < alpha) "BMI above 30 is associated with diabetes in this sample." else "There is no significant association."`
+
+## Summary
+
+```{r}
+data.frame(
+  Question = c("Is glucose normally distributed?", "Is the average glucose different from 100?",
+               "Is the average BMI different between the two groups?", "Does blood pressure change with age?",
+               "Is a BMI above 30 associated with diabetes?"),
+  Method = c("Shapiro-Wilk", "One-sample t-test", "Two-sample t-test (Welch)", "Simple linear regression", "Chi-square"),
+  `p-value` = c(shapiro$p.value, t1$p.value, t2$p.value, fit$coefficients[2, 4], chi$p.value),
+  Significant = c(shapiro$p.value, t1$p.value, t2$p.value, fit$coefficients[2, 4], chi$p.value) < alpha,
+  check.names = FALSE
+) %>%
+  mutate(`p-value` = signif(`p-value`, 3), Significant = ifelse(Significant, "Yes", "No")) %>%
+  knitr::kable()
+```
+
+## Limitations
+
+- The sample is small, with only `r nrow(data)` records.
+- Some values are recorded as 0, such as BMI (`r sum(data$BMI == 0)` records) and blood pressure
+  (`r sum(data$BloodPressure == 0)` records). These are probably missing values, and they were not removed.
+- The results show associations, not causes.
+
+This is a student project and is not medical advice.
