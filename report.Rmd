@@ -185,3 +185,42 @@ data.frame(
 - The results show associations, not causes.
 
 This is a student project and is not medical advice.
+
+```{=html}
+<!-- Back to portfolio: shown only when the visitor came from the portfolio site -->
+<a id="back-to-portfolio" href="#" hidden>
+  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+  Back to portfolio
+</a>
+<style>
+#back-to-portfolio{position:fixed;right:16px;bottom:16px;z-index:1000;display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 16px;border-radius:999px;background:#5B8CFF;color:#050914;font:600 13px/1 Inter,system-ui,-apple-system,sans-serif;text-decoration:none;box-shadow:0 6px 20px rgba(0,0,0,.35)}
+#back-to-portfolio[hidden]{display:none}
+#back-to-portfolio:hover{filter:brightness(1.08)}
+#back-to-portfolio:focus-visible{outline:3px solid #fff;outline-offset:3px}
+</style>
+<script>
+(function () {
+  // Set this to the portfolio's address once it is hosted, so the button also shows for direct visits.
+  var PORTFOLIO_URL = '';
+  var KEY = 'portfolioReturnUrl';
+  var link = document.getElementById('back-to-portfolio');
+  var url = '';
+  try {
+    var ref = document.referrer ? new URL(document.referrer) : null;
+    var here = location.pathname.split('/')[1];
+    var fromElsewhere = ref && (ref.origin !== location.origin || ref.pathname.split('/')[1] !== here);
+    if (fromElsewhere) {
+      url = ref.href;
+      sessionStorage.setItem(KEY, url);
+    } else {
+      url = sessionStorage.getItem(KEY) || '';
+    }
+  } catch (e) {}
+  url = url || PORTFOLIO_URL;
+  if (url) {
+    link.href = url;
+    link.hidden = false;
+  }
+})();
+</script>
+```
